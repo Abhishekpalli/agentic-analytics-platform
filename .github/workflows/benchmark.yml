@@ -1,0 +1,33 @@
+name: claude-benchmark
+# Runs the 30-question benchmark against Claude. Manual only, because it costs API credits.
+# Needs the repo secret ANTHROPIC_API_KEY (Settings > Secrets and variables > Actions).
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Claude model id
+        default: claude-opus-5-5
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Build warehouse (real TLC data, Jan 2024)
+        run: |
+          python scripts/download_data.py --year 2024 --months 1
+          python pipeline/spark_ingest.py
+          cd warehouse && dbt build --profiles-dir .
+      - name: Run benchmark
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ inputs.model }}
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "Set the ANTHROPIC_API_KEY repo secret first"; exit 1; }
+          python -m benchmark.run_benchmark
+      - uses: actions/upload-artifact@v4
+        with: {name: benchmark-results, path: benchmark/results/}

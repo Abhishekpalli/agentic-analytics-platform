@@ -64,6 +64,22 @@ make test
 
 No API key? Everything still runs: the agent falls back to a small rule-based model (`agent/offline.py`) so the pipeline, tests and CI work offline. It's a baseline, not the thing being measured.
 
+## API key setup
+
+The key lives only on your machine and in GitHub's encrypted secrets, never in the code.
+
+**Local:**
+```bash
+cp .env.example .env          # .env is in .gitignore, so it is never committed
+# open .env and paste:  ANTHROPIC_API_KEY=sk-ant-...
+git check-ignore .env         # prints ".env" = safe
+```
+`agent/config.py` loads `.env` automatically. Check it's picked up with `python -m agent.cli "How many trips are there?"`: the offline warning should no longer appear.
+
+**GitHub Actions:** repo **Settings → Secrets and variables → Actions → New repository secret**, name `ANTHROPIC_API_KEY`, paste the key. Then **Actions → claude-benchmark → Run workflow**. That workflow downloads real January 2024 data, builds the warehouse, runs the benchmark and uploads the results. It only runs when you start it, since each run costs API credits. The normal `ci` workflow needs no key (it uses the offline model).
+
+If a key ever lands in a commit, revoke it in the Anthropic Console right away and create a new one; deleting the commit is not enough.
+
 ## Benchmark
 
 `python -m benchmark.run_benchmark` runs 30 questions (6 easy, 11 medium, 11 hard, 2 that must be refused: an off-topic question and a "delete" request).
