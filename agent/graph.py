@@ -164,6 +164,8 @@ class AnalyticsAgent:
     def __init__(self, settings: Settings | None = None, llm=None):
         self.settings = settings or Settings()
         self.schema = load_schema(self.settings.warehouse_path, self.settings.manifest_path)
+        if self.settings.schema_context == "minimal":
+            self.schema.descriptions, self.schema.samples = {}, {}
         self.llm = llm or get_llm(self.settings)
         self.graph = build_graph(self.schema, self.llm, self.settings)
 

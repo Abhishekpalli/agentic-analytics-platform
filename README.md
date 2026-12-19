@@ -118,6 +118,7 @@ GROUP BY z.borough
 | `AGENT_MAX_ATTEMPTS` | 3 | generate + repairs |
 | `AGENT_MAX_ROWS` | 200 | rows returned to the agent |
 | `AGENT_QUERY_TIMEOUT_S` | 20 | per-query timeout |
+| `AGENT_SCHEMA_CONTEXT` | `full` | `minimal` drops dbt column docs and category values from the prompt (for A/B evals) |
 | `WAREHOUSE_PATH` | `data/warehouse.duckdb` | |
 
 ## Moving to BigQuery

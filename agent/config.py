@@ -30,6 +30,8 @@ class Settings:
     max_attempts: int = int(os.getenv("AGENT_MAX_ATTEMPTS", "3"))
     max_rows: int = int(os.getenv("AGENT_MAX_ROWS", "200"))
     query_timeout_s: float = float(os.getenv("AGENT_QUERY_TIMEOUT_S", "20"))
+    # "full": columns + dbt docs + category values; "minimal": table/column names only (for A/B evals)
+    schema_context: str = os.getenv("AGENT_SCHEMA_CONTEXT", "full")
 
     @property
     def offline(self) -> bool:
