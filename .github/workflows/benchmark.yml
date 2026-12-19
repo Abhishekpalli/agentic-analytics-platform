@@ -28,6 +28,16 @@ jobs:
           ANTHROPIC_MODEL: ${{ inputs.model }}
         run: |
           test -n "$ANTHROPIC_API_KEY" || { echo "Set the ANTHROPIC_API_KEY repo secret first"; exit 1; }
+          # Preflight: one tiny call, so a bad key / no credits / unknown model shows a clear error
+          python - <<'PY'
+          import os, anthropic
+          try:
+              anthropic.Anthropic().messages.create(model=os.environ["ANTHROPIC_MODEL"], max_tokens=16,
+                                                    messages=[{"role": "user", "content": "ping"}])
+              print("Anthropic API OK")
+          except anthropic.APIStatusError as e:
+              raise SystemExit(f"Anthropic API error {e.status_code}: {e.message}")
+          PY
           python -m benchmark.run_benchmark
       - uses: actions/upload-artifact@v4
         with: {name: benchmark-results, path: benchmark/results/}

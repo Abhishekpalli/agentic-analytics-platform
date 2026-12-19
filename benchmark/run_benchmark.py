@@ -74,7 +74,10 @@ def run(ids: list[str] | None, out_dir: Path, price_in: float | None, price_out:
     agent = AnalyticsAgent(settings)
 
     records = []
+    errors_in_a_row = 0
     for c in cases:
+        if errors_in_a_row >= 3:  # e.g. bad key or no credits: stop instead of failing every case
+            raise SystemExit("Stopping: the first 3 questions all raised errors (see above).")
         t0 = time.perf_counter()
         try:
             s = agent.ask(c["question"])
@@ -95,8 +98,11 @@ def run(ids: list[str] | None, out_dir: Path, price_in: float | None, price_out:
             "input_tokens": usage.get("input_tokens", 0), "output_tokens": usage.get("output_tokens", 0),
         }
         records.append(rec)
+        errors_in_a_row = errors_in_a_row + 1 if rec["status"] == "error" else 0
         print(f"{'PASS' if correct else 'FAIL'}  {c['id']}  {rec['latency_s']:>6}s  "
               f"attempts={rec['attempts']}  {c['question']}")
+        if rec["status"] == "error":
+            print(f"      error: {rec['answer'][:300]}")
     model = agent.model_name
     pin, pout = DEFAULT_PRICES.get(model, (0.0, 0.0))
     pin = price_in if price_in is not None else pin
