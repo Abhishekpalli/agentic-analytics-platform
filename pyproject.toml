@@ -1,0 +1,9 @@
+[project]
+name = "agentic-analytics"
+version = "0.1.0"
+description = "Spark + dbt + DuckDB taxi warehouse with a LangGraph text-to-SQL agent"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

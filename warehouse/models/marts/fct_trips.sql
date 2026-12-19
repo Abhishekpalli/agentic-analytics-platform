@@ -1,0 +1,20 @@
+select
+    t.trip_id,
+    cast(strftime(t.pickup_at, '%Y%m%d') as integer) as pickup_date_id,
+    t.vendor_id,
+    t.payment_type_id,
+    t.pickup_location_id  as pickup_zone_id,
+    t.dropoff_location_id as dropoff_zone_id,
+    t.pickup_at,
+    t.dropoff_at,
+    hour(t.pickup_at)     as pickup_hour,
+    t.passenger_count,
+    t.trip_distance_mi,
+    t.trip_duration_min,
+    t.fare_amount,
+    t.tip_amount,
+    t.tolls_amount,
+    t.congestion_surcharge,
+    t.airport_fee,
+    t.total_amount
+from {{ ref('stg_trips') }} t

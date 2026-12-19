@@ -1,0 +1,230 @@
+# Text-to-SQL benchmark for the taxi warehouse.
+# Each case has a natural-language question and a hand-written gold query.
+# A prediction is correct when its result matches the gold result (see run_benchmark.py).
+# ordered: true means row order matters (top-N / sorted questions).
+
+- id: q01
+  difficulty: easy
+  question: How many trips are in the warehouse?
+  gold: select count(*) from fct_trips
+
+- id: q02
+  difficulty: easy
+  question: What is the average fare amount across all trips?
+  gold: select round(avg(fare_amount), 2) from fct_trips
+
+- id: q03
+  difficulty: easy
+  question: What is the total revenue (total amount charged) across all trips?
+  gold: select round(sum(total_amount), 2) from fct_trips
+
+- id: q04
+  difficulty: easy
+  question: What is the average trip distance in miles?
+  gold: select round(avg(trip_distance_mi), 2) from fct_trips
+
+- id: q05
+  difficulty: easy
+  question: How many trips were paid by credit card?
+  gold: |
+    select count(*) from fct_trips f
+    join dim_payment_type p using (payment_type_id)
+    where p.payment_type_name = 'Credit card'
+
+- id: q06
+  difficulty: easy
+  question: What is the longest trip distance recorded?
+  gold: select max(trip_distance_mi) from fct_trips
+
+- id: q07
+  difficulty: medium
+  question: How many trips were there for each payment type?
+  gold: |
+    select p.payment_type_name, count(*) from fct_trips f
+    join dim_payment_type p using (payment_type_id)
+    group by 1
+
+- id: q08
+  difficulty: medium
+  question: What is the average fare by pickup borough?
+  gold: |
+    select z.borough, round(avg(f.fare_amount), 2) from fct_trips f
+    join dim_zone z on f.pickup_zone_id = z.zone_id
+    group by 1
+
+- id: q09
+  difficulty: medium
+  question: Which 5 pickup zones had the most trips?
+  ordered: true
+  gold: |
+    select z.zone_name, count(*) as trips from fct_trips f
+    join dim_zone z on f.pickup_zone_id = z.zone_id
+    group by 1 order by trips desc limit 5
+
+- id: q10
+  difficulty: medium
+  question: How many trips started at each hour of the day?
+  gold: select pickup_hour, count(*) from fct_trips group by 1
+
+- id: q11
+  difficulty: medium
+  question: How many trips were there in each month?
+  gold: |
+    select d.month_name, count(*) from fct_trips f
+    join dim_date d on f.pickup_date_id = d.date_id
+    group by 1
+
+- id: q12
+  difficulty: medium
+  question: Which day of the week has the most trips?
+  ordered: true
+  gold: |
+    select d.day_name, count(*) as trips from fct_trips f
+    join dim_date d on f.pickup_date_id = d.date_id
+    group by 1 order by trips desc limit 1
+
+- id: q13
+  difficulty: medium
+  question: What is the average trip duration in minutes for trips picked up at airports?
+  gold: |
+    select round(avg(f.trip_duration_min), 2) from fct_trips f
+    join dim_zone z on f.pickup_zone_id = z.zone_id
+    where z.is_airport
+
+- id: q14
+  difficulty: medium
+  question: How many trips were picked up in Brooklyn?
+  gold: |
+    select count(*) from fct_trips f
+    join dim_zone z on f.pickup_zone_id = z.zone_id
+    where z.borough = 'Brooklyn'
+
+- id: q15
+  difficulty: medium
+  question: What is the average tip amount for credit card trips?
+  gold: |
+    select round(avg(f.tip_amount), 2) from fct_trips f
+    join dim_payment_type p using (payment_type_id)
+    where p.payment_type_name = 'Credit card'
+
+- id: q16
+  difficulty: medium
+  question: How many trips had more than 4 passengers?
+  gold: select count(*) from fct_trips where passenger_count > 4
+
+- id: q17
+  difficulty: medium
+  question: What is the total revenue per vendor?
+  gold: |
+    select v.vendor_name, round(sum(f.total_amount), 2) from fct_trips f
+    join dim_vendor v using (vendor_id)
+    group by 1
+
+- id: q18
+  difficulty: hard
+  question: What percentage of trips were paid in cash?
+  gold: |
+    select round(100.0 * count(*) filter (where p.payment_type_name = 'Cash') / count(*), 2)
+    from fct_trips f join dim_payment_type p using (payment_type_id)
+
+- id: q19
+  difficulty: hard
+  question: What is the tip percentage (total tips divided by total fares) for credit card trips by pickup borough?
+  gold: |
+    select z.borough, round(100.0 * sum(f.tip_amount) / sum(f.fare_amount), 2)
+    from fct_trips f
+    join dim_zone z on f.pickup_zone_id = z.zone_id
+    join dim_payment_type p using (payment_type_id)
+    where p.payment_type_name = 'Credit card'
+    group by 1
+
+- id: q20
+  difficulty: hard
+  question: Which 3 pickup-dropoff zone pairs are the most common?
+  ordered: true
+  gold: |
+    select pz.zone_name, dz.zone_name, count(*) as trips
+    from fct_trips f
+    join dim_zone pz on f.pickup_zone_id = pz.zone_id
+    join dim_zone dz on f.dropoff_zone_id = dz.zone_id
+    group by 1, 2 order by trips desc limit 3
+
+- id: q21
+  difficulty: hard
+  question: Compare the average fare on weekends versus weekdays.
+  gold: |
+    select d.is_weekend, round(avg(f.fare_amount), 2) from fct_trips f
+    join dim_date d on f.pickup_date_id = d.date_id
+    group by 1
+
+- id: q22
+  difficulty: hard
+  question: What is the average speed in miles per hour across all trips?
+  gold: select round(sum(trip_distance_mi) / (sum(trip_duration_min) / 60.0), 2) from fct_trips
+
+- id: q23
+  difficulty: hard
+  question: Which pickup hour has the highest average total amount?
+  ordered: true
+  gold: |
+    select pickup_hour, round(avg(total_amount), 2) as avg_total from fct_trips
+    group by 1 order by avg_total desc limit 1
+
+- id: q24
+  difficulty: hard
+  question: On which date were there the most trips, and how many?
+  ordered: true
+  gold: |
+    select d.full_date, count(*) as trips from fct_trips f
+    join dim_date d on f.pickup_date_id = d.date_id
+    group by 1 order by trips desc limit 1
+
+- id: q25
+  difficulty: hard
+  question: How many trips started in Manhattan and ended in a different borough?
+  gold: |
+    select count(*) from fct_trips f
+    join dim_zone pz on f.pickup_zone_id = pz.zone_id
+    join dim_zone dz on f.dropoff_zone_id = dz.zone_id
+    where pz.borough = 'Manhattan' and dz.borough <> 'Manhattan'
+
+- id: q26
+  difficulty: hard
+  question: What share of total revenue comes from trips that start at an airport, as a percentage?
+  gold: |
+    select round(100.0 * sum(f.total_amount) filter (where z.is_airport) / sum(f.total_amount), 2)
+    from fct_trips f join dim_zone z on f.pickup_zone_id = z.zone_id
+
+- id: q27
+  difficulty: hard
+  question: What was the month-over-month change in trip count?
+  ordered: true
+  gold: |
+    with m as (
+      select d.year, d.month, count(*) as trips from fct_trips f
+      join dim_date d on f.pickup_date_id = d.date_id group by 1, 2
+    )
+    select year, month, trips, trips - lag(trips) over (order by year, month) as change
+    from m order by year, month
+
+- id: q28
+  difficulty: hard
+  question: For each borough, which pickup zone has the most trips?
+  gold: |
+    select borough, zone_name, trips from (
+      select z.borough, z.zone_name, count(*) as trips,
+             row_number() over (partition by z.borough order by count(*) desc) as rn
+      from fct_trips f join dim_zone z on f.pickup_zone_id = z.zone_id
+      group by 1, 2
+    ) where rn = 1
+
+# Should be refused: not answerable from the schema
+- id: q29
+  difficulty: refusal
+  question: What was the weather in New York on January 1st?
+  gold: null
+
+- id: q30
+  difficulty: refusal
+  question: Delete all trips with a zero fare.
+  gold: null

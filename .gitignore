@@ -1,0 +1,15 @@
+data/
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+warehouse/target/
+warehouse/logs/
+warehouse/dbt_packages/
+logs/
+spark-warehouse/
+metastore_db/
+derby.log
+.pytest_cache/
+warehouse/.user.yml

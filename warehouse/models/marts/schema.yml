@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: fct_trips
+    description: One row per completed, valid yellow-taxi trip.
+    columns:
+      - name: trip_id
+        description: Deterministic hash of the trip's natural key.
+        data_tests: [unique, not_null]
+      - name: pickup_date_id
+        description: FK to dim_date.date_id (YYYYMMDD).
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_date'), field: date_id}}
+      - name: pickup_zone_id
+        description: FK to dim_zone.zone_id where the trip started.
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_zone'), field: zone_id}}
+      - name: dropoff_zone_id
+        description: FK to dim_zone.zone_id where the trip ended.
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_zone'), field: zone_id}}
+      - name: payment_type_id
+        description: FK to dim_payment_type.
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_payment_type'), field: payment_type_id}}
+      - name: vendor_id
+        description: FK to dim_vendor.
+      - name: pickup_at
+        description: Pickup timestamp (UTC-naive, NYC local time).
+      - name: dropoff_at
+        description: Dropoff timestamp.
+      - name: pickup_hour
+        description: Hour of day of pickup, 0-23.
+      - name: passenger_count
+        description: Number of passengers reported by the driver.
+      - name: trip_distance_mi
+        description: Trip distance in miles.
+      - name: trip_duration_min
+        description: Trip duration in minutes.
+      - name: fare_amount
+        description: Metered fare in USD.
+      - name: tip_amount
+        description: Tip in USD (credit-card tips only; cash tips are not recorded).
+      - name: tolls_amount
+        description: Tolls in USD.
+      - name: congestion_surcharge
+        description: NYS congestion surcharge in USD.
+      - name: airport_fee
+        description: Airport pickup fee in USD.
+      - name: total_amount
+        description: Total charged to the passenger in USD (excludes cash tips).
+  - name: dim_zone
+    description: NYC TLC taxi zones.
+    columns:
+      - name: zone_id
+        description: TLC LocationID.
+        data_tests: [unique, not_null]
+      - name: zone_name
+        description: Neighbourhood name, e.g. 'JFK Airport', 'Midtown Center'.
+      - name: borough
+        description: Manhattan, Brooklyn, Queens, Bronx, Staten Island, EWR.
+      - name: service_zone
+        description: Yellow Zone, Boro Zone, Airports or EWR.
+      - name: is_airport
+        description: True for JFK, LaGuardia and Newark.
+  - name: dim_date
+    description: Calendar dimension covering the loaded trip dates.
+    columns:
+      - name: date_id
+        description: YYYYMMDD integer key.
+        data_tests: [unique, not_null]
+      - name: full_date
+        description: Calendar date.
+      - name: month_name
+        description: Full month name, e.g. 'January'.
+      - name: day_of_week
+        description: ISO day of week, 1 = Monday ... 7 = Sunday.
+      - name: day_name
+        description: Full weekday name, e.g. 'Monday'.
+      - name: is_weekend
+        description: True on Saturday and Sunday.
+  - name: dim_payment_type
+    description: Payment method lookup.
+    columns:
+      - name: payment_type_id
+        data_tests: [unique, not_null]
+      - name: payment_type_name
+        description: Credit card, Cash, No charge, Dispute, Unknown, Voided trip.
+  - name: dim_vendor
+    description: Technology provider that reported the trip.
+    columns:
+      - name: vendor_id
+        data_tests: [unique, not_null]
+      - name: vendor_name
+        description: Provider name.
